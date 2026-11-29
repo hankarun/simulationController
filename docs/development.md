@@ -77,6 +77,10 @@ collide with a real orchestrator. `configs/systems/dev.toml` defines the machine
 
 ## VS Code
 
+Install the recommended extensions (VS Code offers them when the folder is opened): **CodeLLDB**
+(`vadimcn.vscode-lldb`) is the debugger on macOS / Linux. The Visual Studio debugger is used on
+Windows.
+
 | Configuration | |
 |---|---|
 | Orchestrator / Client / Client B / Controller (web) | single programs |

@@ -63,6 +63,13 @@ windowless agent, so it is always killed after the timeout. Lower `stop_timeout_
 
 ## VS Code: only some programs start, no tray icons
 
+**Debugger.** The launch configurations use CodeLLDB on macOS / Linux. With the C/C++
+extension's `cppdbg` (lldb-mi), starting three programs at once often leaves one or two of them
+*stopped at launch*: `ps` shows them with state `T`, and they never connect. Install CodeLLDB
+(`vadimcn.vscode-lldb`) and use the provided configurations.
+
+**Leftovers.**
+
 Earlier debug runs can leave **stopped** processes behind (state `T` in `ps`). They still hold the
 ports, so new instances fail to bind or connect as duplicates. Kill them:
 
