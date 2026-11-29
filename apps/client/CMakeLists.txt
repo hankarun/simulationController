@@ -12,6 +12,8 @@ add_library(simclient_core STATIC
     core/process.h
     core/process_manager.cpp
     core/process_manager.h
+    core/sysinfo.cpp
+    core/sysinfo.h
     $<IF:$<BOOL:${WIN32}>,core/process_win.cpp,core/process_posix.cpp>)
 target_include_directories(simclient_core PUBLIC core)
 target_link_libraries(simclient_core

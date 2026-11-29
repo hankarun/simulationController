@@ -1,4 +1,5 @@
 #include "process_manager.h"
+#include "sysinfo.h"
 
 #include <gtest/gtest.h>
 
@@ -162,4 +163,18 @@ TEST_F(ProcessManagerTest, StopAllEndsEverything) {
     ASSERT_TRUE(rec.waitFor("y", AppState::Ready));
     pm.stopAll(500ms);
     EXPECT_TRUE(pm.running().empty());
+}
+
+TEST(SystemMonitor, ReportsLoadMemoryAndDisk) {
+    simclient::SystemMonitor monitor;
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    const auto m = monitor.sample();
+    EXPECT_GE(m.cpuPercent, 0);  // measured since the constructor
+    EXPECT_LE(m.cpuPercent, 100);
+    EXPECT_GT(m.memTotalMb, 0);
+    EXPECT_GT(m.memUsedMb, 0);
+    EXPECT_GT(m.diskTotalGb, 0);
+    EXPECT_GT(m.uptimeS, 0);
+    EXPECT_GT(m.cores, 0u);
+    EXPECT_FALSE(m.os.empty());
 }

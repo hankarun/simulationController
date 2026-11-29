@@ -15,7 +15,9 @@ simclient --config agent.toml --headless # service / autostart without desktop
 2. Connects, sends `register` and receives its machine name (`assign`).
 3. Sends a heartbeat every second.
 4. Executes `start_app`, `stop_app` and `power` commands and reports every app state change.
-5. On a lost connection, reconnects. Running apps are **not** touched.
+5. Reports CPU, RAM, disk and GPU load and temperatures every 2 s, for the controller's
+   [PCs tab](controller.md#pcs-tab).
+6. On a lost connection, reconnects. Running apps are **not** touched.
 
 ## Launching apps
 

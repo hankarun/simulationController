@@ -38,6 +38,7 @@ Result<ClientConfig> parseClientConfig(std::string_view text) {
     cfg.retryIntervalS = tbl["discovery"]["retry_s"].value_or(cfg.retryIntervalS);
     cfg.machine = tbl["identity"]["machine"].value_or(cfg.machine);
     cfg.heartbeatIntervalMs = tbl["agent"]["heartbeat_ms"].value_or(cfg.heartbeatIntervalMs);
+    cfg.metricsIntervalMs = tbl["agent"]["metrics_ms"].value_or(cfg.metricsIntervalMs);
     cfg.powerAllow = tbl["power"]["allow"].value_or(cfg.powerAllow);
     cfg.powerSimulate = tbl["power"]["simulate"].value_or(cfg.powerSimulate);
     return cfg;

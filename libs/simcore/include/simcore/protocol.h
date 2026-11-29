@@ -69,7 +69,32 @@ struct CommandResult {
     std::string error;
 };
 
-using AgentMessage = std::variant<Register, Heartbeat, AppStatus, CommandResult>;
+// PC load and temperatures, every [agent] metrics_ms. A negative number means "not available"
+// (sent as null): e.g. no temperature sensor readable, or the first CPU sample.
+struct GpuMetrics {
+    std::string name;
+    double loadPercent = -1;
+    double tempC = -1;
+    double memUsedMb = -1;
+    double memTotalMb = -1;
+};
+
+struct Metrics {
+    double cpuPercent = -1;            // all cores, since the previous sample
+    double cpuTempC = -1;              // hottest CPU / thermal-zone sensor
+    double memUsedMb = -1;
+    double memTotalMb = -1;
+    std::string diskPath;              // drive of the agent's working directory
+    double diskFreeGb = -1;
+    double diskTotalGb = -1;
+    std::int64_t uptimeS = -1;
+    std::string os;
+    std::string cpuModel;
+    unsigned cores = 0;
+    std::vector<GpuMetrics> gpus;      // NVIDIA (NVML) only
+};
+
+using AgentMessage = std::variant<Register, Heartbeat, AppStatus, CommandResult, Metrics>;
 
 // ---------------------------------------------------------------- orchestrator -> agent
 
@@ -127,6 +152,7 @@ std::optional<OrchMessage> decodeOrchMessage(std::string_view text, std::string*
 
 void to_json(nlohmann::json& j, const AppStatus& s);
 void to_json(nlohmann::json& j, const NetworkInterface& n);
+void to_json(nlohmann::json& j, const Metrics& m);  // without "type"
 
 std::int64_t nowMs();
 

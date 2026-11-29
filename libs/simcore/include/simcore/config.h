@@ -32,6 +32,7 @@ struct ClientConfig {
     std::string machine;                     // [identity] machine: fixed machine name instead of MAC
                                              // lookup (test benches with several agents per PC)
     unsigned heartbeatIntervalMs = 1000;     // plan 8.4
+    unsigned metricsIntervalMs = 2000;       // [agent] metrics_ms: PC load / temperature reports (0 = off)
     bool powerAllow = true;                  // [power] allow: accept shutdown / restart commands
     bool powerSimulate = false;              // [power] simulate: log only (development PCs)
 };

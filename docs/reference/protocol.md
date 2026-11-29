@@ -42,6 +42,23 @@ Sent on every state change of an app.
 
 `state`: `PENDING` `STARTING` `READY` `STOPPING` `STOPPED` `EXITED` `CRASHED` `FAILED`.
 
+### metrics
+
+Every `[agent] metrics_ms` (2 s). Values that are not available are `null`.
+
+```json
+{"type": "metrics", "cpu_percent": 37.3, "cpu_temp_c": 61.0,
+ "mem_used_mb": 8192.0, "mem_total_mb": 16384.0,
+ "disk_path": "C:\\", "disk_free_gb": 120.5, "disk_total_gb": 512.0,
+ "uptime_s": 3600, "os": "Windows 11 Pro 23H2 (build 22631)",
+ "cpu_model": "Intel(R) Core(TM) i7-13700", "cores": 24,
+ "gpus": [{"name": "NVIDIA GeForce RTX 4070", "load_percent": 55.0, "temp_c": 63.0,
+           "mem_used_mb": 2048.0, "mem_total_mb": 12282.0}]}
+```
+
+`cpu_percent` is measured between two reports. `disk_*` is the drive of the agent's working
+directory. `gpus` lists NVIDIA GPUs only.
+
 ### command_result
 
 ```json

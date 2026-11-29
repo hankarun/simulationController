@@ -4,6 +4,7 @@
 
 #include <array>
 #include <chrono>
+#include <cmath>
 
 namespace simcore::protocol {
 
@@ -104,6 +105,54 @@ void to_json(json& j, const AppStatus& s) {
 
 void to_json(json& j, const NetworkInterface& n) { j = json{{"name", n.name}, {"mac", n.mac}, {"ipv4", n.ipv4}}; }
 
+namespace {
+json optNumber(double v) { return v < 0 ? json(nullptr) : json(std::round(v * 10) / 10); }  // 1 decimal
+double numberFrom(const json& j, const char* key) { return get<double>(j, key, -1.0); }
+} // namespace
+
+void to_json(json& j, const Metrics& m) {
+    json gpus = json::array();
+    for (const auto& g : m.gpus)
+        gpus.push_back({{"name", g.name},
+                        {"load_percent", optNumber(g.loadPercent)},
+                        {"temp_c", optNumber(g.tempC)},
+                        {"mem_used_mb", optNumber(g.memUsedMb)},
+                        {"mem_total_mb", optNumber(g.memTotalMb)}});
+    j = json{{"cpu_percent", optNumber(m.cpuPercent)},
+             {"cpu_temp_c", optNumber(m.cpuTempC)},
+             {"mem_used_mb", optNumber(m.memUsedMb)},
+             {"mem_total_mb", optNumber(m.memTotalMb)},
+             {"disk_path", m.diskPath},
+             {"disk_free_gb", optNumber(m.diskFreeGb)},
+             {"disk_total_gb", optNumber(m.diskTotalGb)},
+             {"uptime_s", m.uptimeS < 0 ? json(nullptr) : json(m.uptimeS)},
+             {"os", m.os},
+             {"cpu_model", m.cpuModel},
+             {"cores", m.cores},
+             {"gpus", gpus}};
+}
+
+namespace {
+Metrics metricsFrom(const json& j) {
+    Metrics m;
+    m.cpuPercent = numberFrom(j, "cpu_percent");
+    m.cpuTempC = numberFrom(j, "cpu_temp_c");
+    m.memUsedMb = numberFrom(j, "mem_used_mb");
+    m.memTotalMb = numberFrom(j, "mem_total_mb");
+    m.diskPath = get<std::string>(j, "disk_path");
+    m.diskFreeGb = numberFrom(j, "disk_free_gb");
+    m.diskTotalGb = numberFrom(j, "disk_total_gb");
+    m.uptimeS = get<std::int64_t>(j, "uptime_s", -1);
+    m.os = get<std::string>(j, "os");
+    m.cpuModel = get<std::string>(j, "cpu_model");
+    m.cores = get<unsigned>(j, "cores");
+    for (const auto& g : get<json>(j, "gpus", json::array()))
+        m.gpus.push_back({get<std::string>(g, "name"), numberFrom(g, "load_percent"), numberFrom(g, "temp_c"),
+                          numberFrom(g, "mem_used_mb"), numberFrom(g, "mem_total_mb")});
+    return m;
+}
+} // namespace
+
 // ---------------------------------------------------------------- agent -> orchestrator
 
 std::string encode(const AgentMessage& msg) {
@@ -125,6 +174,9 @@ std::string encode(const AgentMessage& msg) {
         j["request_id"] = c->requestId;
         j["ok"] = c->ok;
         j["error"] = c->error;
+    } else if (const auto* m = std::get_if<Metrics>(&msg)) {
+        j = *m;
+        j["type"] = "metrics";
     } else {
         j = std::get<AppStatus>(msg);
         j["type"] = "app_status";
@@ -151,6 +203,8 @@ std::optional<AgentMessage> decodeAgentMessage(std::string_view text, std::strin
             return Heartbeat{get<std::uint64_t>(j, "seq")};
         if (type == "app_status")
             return appStatusFrom(j);
+        if (type == "metrics")
+            return metricsFrom(j);
         if (type == "command_result")
             return CommandResult{get<std::string>(j, "request_id"), get<bool>(j, "ok"), get<std::string>(j, "error")};
         throw std::invalid_argument("unknown agent message type '" + type + "'");

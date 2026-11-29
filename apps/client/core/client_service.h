@@ -1,6 +1,7 @@
 #pragma once
 
 #include "process_manager.h"
+#include "sysinfo.h"
 
 #include "simcore/config.h"
 #include "simcore/protocol.h"
@@ -81,6 +82,7 @@ private:
     std::mutex wsMutex_;
     ix::WebSocket* ws_ = nullptr;  // current connection once open, guarded by wsMutex_
     ProcessManager processes_;
+    SystemMonitor monitor_;            // used by the connection thread only
 };
 
 } // namespace simclient

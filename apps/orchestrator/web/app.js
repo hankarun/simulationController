@@ -30,6 +30,8 @@ const ui = {
   expanded: new Set(),          // finished sessions whose app list is open
   busy: false,
   profileKey: '',
+  view: 'control',              // "control" | "pcs" (location.hash)
+  pcsOnlineOnly: store.get('pcsOnlineOnly') === '1',
 };
 
 // ------------------------------------------------------------------ helpers
@@ -223,14 +225,108 @@ function renderLog(s) {
   if (atBottom) log.scrollTop = log.scrollHeight;
 }
 
+// ------------------------------------------------------------------ PC info view
+
+const loadTone = p => p >= 90 ? 'danger' : p >= 70 ? 'warning' : 'success';
+const tempTone = c => c >= 85 ? 'danger' : c >= 70 ? 'warning' : 'body';
+const fmt = (v, digits = 0) => (v == null ? '–' : Number(v).toFixed(digits));
+const gb = mb => mb == null ? '–' : (mb / 1024).toFixed(1);
+
+function uptime(s) {
+  if (s == null) return '';
+  const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
+}
+
+function bar(label, percent, value, title = '') {
+  const known = percent != null;
+  const p = known ? Math.max(0, Math.min(100, percent)) : 0;
+  return `<div class="metric" title="${esc(title)}">
+    <span class="label">${esc(label)}</span>
+    <div class="progress" role="progressbar" aria-label="${esc(label)}" aria-valuenow="${Math.round(p)}" aria-valuemin="0" aria-valuemax="100">
+      <div class="progress-bar bg-${known ? loadTone(p) : 'secondary'}" style="width:${p}%"></div>
+    </div>
+    <span class="value">${value}</span>
+  </div>`;
+}
+
+const temp = c => c == null ? '' : `<span class="temp text-${tempTone(c)}${tempTone(c) === 'body' ? '' : '-emphasis'}"><i class="bi bi-thermometer-half"></i>${fmt(c)}°C</span>`;
+
+function pcCard(m) {
+  const a = m.agent, x = a?.metrics;
+  const head = `<div class="card-header d-flex align-items-center gap-2">
+      <span class="fw-semibold text-nowrap">${esc(m.name)}</span>
+      ${a ? '<span class="badge text-bg-success-subtle text-success-emphasis">online</span>'
+          : '<span class="badge text-bg-secondary-subtle text-secondary-emphasis">offline</span>'}
+      ${m.session ? `<span class="badge text-bg-primary-subtle text-primary-emphasis"><i class="bi bi-lock-fill me-1"></i>${esc(m.session.station || m.session.id)}</span>` : ''}
+      <span class="ms-auto small text-body-secondary text-truncate" style="min-width:0" title="${a ? esc(a.hostname + ' · ' + a.ip) : ''}">${a ? `${esc(a.hostname)} · ${esc(a.ip)}` : ''}</span>
+    </div>`;
+  if (!a || !x) {
+    return `<div class="col-md-6 col-xl-4"><div class="card pc-card h-100 ${a ? '' : 'offline'}">${head}
+      <div class="card-body small text-body-secondary">${a ? 'Waiting for the first report… (agent older than this orchestrator, or [agent] metrics_ms = 0)' : 'No agent connected.'}</div></div></div>`;
+  }
+  const memP = x.mem_total_mb ? 100 * x.mem_used_mb / x.mem_total_mb : null;
+  const diskP = x.disk_total_gb ? 100 * (x.disk_total_gb - x.disk_free_gb) / x.disk_total_gb : null;
+  let body = bar('CPU', x.cpu_percent, `${fmt(x.cpu_percent)}% ${temp(x.cpu_temp_c)}`, x.cpu_model) +
+    bar('RAM', memP, `${gb(x.mem_used_mb)} / ${gb(x.mem_total_mb)} GB`) +
+    bar(`Disk ${x.disk_path || ''}`.trim().slice(0, 8), diskP, `${fmt(x.disk_free_gb)} GB free`, x.disk_path);
+  for (const g of x.gpus || []) {
+    const vramP = g.mem_total_mb ? 100 * g.mem_used_mb / g.mem_total_mb : null;
+    body += `<div class="gpu-name"><i class="bi bi-gpu-card me-1"></i>${esc(g.name)}</div>` +
+      bar('GPU', g.load_percent, `${fmt(g.load_percent)}% ${temp(g.temp_c)}`) +
+      bar('VRAM', vramP, `${gb(g.mem_used_mb)} / ${gb(g.mem_total_mb)} GB`);
+  }
+  const stale = a.metrics_age_ms > 6000;
+  const foot = [x.uptime_s != null && `up ${uptime(x.uptime_s)}`, x.os,
+    x.cpu_model && `${x.cpu_model}${x.cores ? ` (${x.cores} threads)` : ''}`].filter(Boolean).map(esc).join(' · ');
+  return `<div class="col-md-6 col-xl-4"><div class="card pc-card h-100">${head}
+    <div class="card-body">${body}</div>
+    <div class="card-footer small text-body-secondary d-flex gap-2">
+      <span class="text-truncate" title="${esc(foot)}">${foot}</span>
+      <span class="ms-auto text-nowrap ${stale ? 'text-warning-emphasis' : ''}">${stale ? `<i class="bi bi-exclamation-triangle me-1"></i>${Math.round(a.metrics_age_ms / 1000)} s old` : ''}</span>
+    </div></div></div>`;
+}
+
+function renderPcs(s) {
+  const list = s.machines.filter(m => !ui.pcsOnlineOnly || m.agent);
+  const online = s.machines.filter(m => m.agent).length;
+  $('pcCount').textContent = s.machines.length ? `${online}/${s.machines.length} online` : '';
+  $('pcs').innerHTML = list.length ? list.map(pcCard).join('')
+    : `<div class="col-12 text-body-secondary small">${s.machines.length ? 'No PC online.' : 'No machines in the system file.'}</div>`;
+}
+
+function showView() {
+  ui.view = location.hash === '#pcs' ? 'pcs' : 'control';
+  $('viewControl').classList.toggle('d-none', ui.view !== 'control');
+  $('viewPcs').classList.toggle('d-none', ui.view !== 'pcs');
+  document.querySelectorAll('[data-view]').forEach(a => {
+    a.classList.toggle('active', a.dataset.view === ui.view);
+    if (a.dataset.view === ui.view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+  if (ui.status) render(ui.status);
+}
+
 function render(s) {
   ui.status = s;
   renderHeader(s);
+  if (ui.view === 'pcs') {
+    renderPcs(s);
+    return;
+  }
   renderStart();
   renderSessions(s);
   renderMachines(s);
   renderLog(s);
 }
+
+window.addEventListener('hashchange', showView);
+$('pcsOnlineOnly').checked = ui.pcsOnlineOnly;
+$('pcsOnlineOnly').addEventListener('change', e => {
+  ui.pcsOnlineOnly = e.target.checked;
+  store.set('pcsOnlineOnly', ui.pcsOnlineOnly ? '1' : '0');
+  if (ui.status) renderPcs(ui.status);
+});
+showView();
 
 // ------------------------------------------------------------------ actions
 

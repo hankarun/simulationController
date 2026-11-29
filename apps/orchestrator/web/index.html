@@ -24,6 +24,10 @@
       <span class="fw-semibold">SimControl</span>
       <span class="badge text-bg-secondary fw-normal" id="systemBadge">–</span>
     </span>
+    <ul class="navbar-nav nav-underline ms-3">
+      <li class="nav-item"><a class="nav-link" href="#control" data-view="control"><i class="bi bi-sliders me-1"></i>Control</a></li>
+      <li class="nav-item"><a class="nav-link" href="#pcs" data-view="pcs"><i class="bi bi-cpu me-1"></i>PCs</a></li>
+    </ul>
     <div class="d-flex align-items-center gap-2 ms-auto">
       <label class="text-body-secondary small d-none d-sm-inline" for="station">Station</label>
       <select class="form-select form-select-sm" id="station" style="width:auto" aria-label="Station"></select>
@@ -38,7 +42,19 @@
   <div class="text-body-secondary small mb-3" id="sub">Loading…</div>
   <div class="alert alert-danger d-none" id="systemError"></div>
 
-  <div class="row g-3">
+  <!-- PC info: load and temperatures per machine, from the agents' reports (every ~2 s) -->
+  <div id="viewPcs" class="d-none">
+    <div class="d-flex flex-wrap align-items-baseline gap-2 mb-2">
+      <h2 class="h6 mb-0 me-auto">PCs <span class="text-body-secondary fw-normal small" id="pcCount"></span></h2>
+      <div class="form-check form-switch small mb-0">
+        <input class="form-check-input" type="checkbox" id="pcsOnlineOnly">
+        <label class="form-check-label text-body-secondary" for="pcsOnlineOnly">Online only</label>
+      </div>
+    </div>
+    <div class="row g-3" id="pcs"></div>
+  </div>
+
+  <div class="row g-3" id="viewControl">
     <!-- Start a session -->
     <div class="col-lg-4">
       <div class="card h-100">

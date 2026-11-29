@@ -75,6 +75,7 @@ port = 7098                 # 127.0.0.1 only; 0 = off
 
 [agent]
 heartbeat_ms = 1000
+metrics_ms = 2000           # PC load / temperature reports for the PCs tab; 0 = off
 
 [power]
 allow = true
@@ -96,6 +97,7 @@ allowed_dirs = ["C:/Sim/logs"]   # reserved for file access (not used yet)
 | `status_page.port` | 7098 | |
 | `identity.machine` | *(empty)* | |
 | `agent.heartbeat_ms` | 1000 | keep it well below the orchestrator's `timeout_ms` |
+| `agent.metrics_ms` | 2000 | PC load / temperature reports; 0 = off |
 | `power.allow` | true | false: refuse shutdown / restart |
 | `power.simulate` | false | true: log only |
 

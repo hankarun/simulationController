@@ -219,6 +219,8 @@ bool ClientService::connectTo(const Orchestrator& orch) {
     ws.start();
 
     std::uint64_t seq = 0;
+    const auto metricsEvery = std::chrono::milliseconds(config_.metricsIntervalMs);
+    auto nextMetrics = std::chrono::steady_clock::now();
     for (;;) {
         std::unique_lock lock(mutex_);
         const bool done = cv_.wait_for(lock, std::chrono::milliseconds(config_.heartbeatIntervalMs),
@@ -232,6 +234,11 @@ bool ClientService::connectTo(const Orchestrator& orch) {
         lock.unlock();
         if (opened)
             send(proto::Heartbeat{++seq});
+        // PC load for the controller's PC page (sampled here, so it is measured between reports).
+        if (opened && metricsEvery.count() > 0 && std::chrono::steady_clock::now() >= nextMetrics) {
+            nextMetrics = std::chrono::steady_clock::now() + metricsEvery;
+            send(monitor_.sample());
+        }
     }
     {
         std::lock_guard lock(wsMutex_);

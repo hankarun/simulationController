@@ -92,6 +92,7 @@ are logged and dropped, so either side can be upgraded first. The full field lis
 | agent → orch | `register` | first message after connect |
 | agent → orch | `heartbeat` | I am alive |
 | agent → orch | `app_status` | an app changed state (STARTING, READY, CRASHED, …) |
+| agent → orch | `metrics` | CPU / RAM / disk / GPU load and temperatures, every 2 s (PCs tab) |
 | agent → orch | `command_result` | accepted / refused, for commands that need an answer (power) |
 | orch → agent | `assign` | your machine identity |
 | orch → agent | `start_app` | launch an app (path, args, env, readiness check) |

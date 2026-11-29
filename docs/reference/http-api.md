@@ -91,7 +91,9 @@ sessions are not affected.
       "id": "…", "ip": "192.168.101.21", "since": 1764324000, "registered": true,
       "hostname": "SIM-A1", "reason": "", "version": "0.1.0",
       "interfaces": [{"name": "eth0", "mac": "…", "ipv4": "…"}],
-      "apps": [ /* app_status objects */ ]
+      "apps": [ /* app_status objects */ ],
+      "metrics": { /* latest "metrics" message, see Agent protocol; null until the first one */ },
+      "metrics_age_ms": 850
     },
     "session": {"id": "…", "station": "trainer_a"},   // null = free
     "power": {"text": "restart requested", "ok": true, "time_ms": 1764324950000}  // last action

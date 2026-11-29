@@ -43,6 +43,8 @@ struct AgentInfo {
     std::vector<simcore::protocol::NetworkInterface> interfaces;
     std::map<std::string, simcore::protocol::AppStatus> apps;
     std::chrono::steady_clock::time_point lastSeen;
+    std::optional<simcore::protocol::Metrics> metrics;    // latest PC load report
+    std::chrono::steady_clock::time_point metricsAt;
 };
 
 struct PowerResult {

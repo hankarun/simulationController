@@ -356,6 +356,9 @@ void OrchestratorService::onAgentMessage(const std::string& connId, ix::WebSocke
                                                    : "machine " + agent.machine);
                 sendAssign(connId, agent);
             }
+        } else if (const auto* mt = std::get_if<proto::Metrics>(&*msg)) {
+            agent.metrics = *mt;
+            agent.metricsAt = agent.lastSeen;
         } else if (const auto* st = std::get_if<proto::AppStatus>(&*msg)) {
             agent.apps[st->appName] = *st;
             statuses.push_back(*st);
@@ -381,7 +384,9 @@ void OrchestratorService::onAgentMessage(const std::string& connId, ix::WebSocke
     if (!machine.empty())
         for (const auto& s : statuses)
             sessions_->onAppStatus(machine, s);
-    if (!std::holds_alternative<proto::Heartbeat>(*msg))
+    // Heartbeats and metrics change nothing a client must see at once: the event stream sends
+    // the full status every 2 s anyway.
+    if (!std::holds_alternative<proto::Heartbeat>(*msg) && !std::holds_alternative<proto::Metrics>(*msg))
         changed();
 }
 
@@ -741,7 +746,12 @@ std::string OrchestratorService::statusJson() const {
                     {"reason", a.unassignedReason},
                     {"version", a.version},
                     {"interfaces", a.interfaces},
-                    {"apps", apps}};
+                    {"apps", apps},
+                    {"metrics", a.metrics ? json(*a.metrics) : json(nullptr)},
+                    {"metrics_age_ms", a.metrics ? json(std::chrono::duration_cast<std::chrono::milliseconds>(
+                                                            std::chrono::steady_clock::now() - a.metricsAt)
+                                                            .count())
+                                                 : json(nullptr)}};
     };
 
     std::lock_guard lock(mutex_);
