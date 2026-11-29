@@ -23,4 +23,4 @@ target_link_libraries(simclient PRIVATE simclient_core SimControl::simtray CLI11
 # Tray app: no console window on Windows (logs go to the log file and the status page).
 set_target_properties(simclient PROPERTIES WIN32_EXECUTABLE ON)
 target_link_options(simclient PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/ENTRY:mainCRTStartup>)
-install(TARGETS simclient RUNTIME DESTINATION bin)
+install(TARGETS simclient RUNTIME DESTINATION bin COMPONENT agent)

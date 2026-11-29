@@ -55,6 +55,7 @@ markdown_extensions:
 nav:
   - Overview: index.md
   - Getting started: getting-started.md
+  - Windows installer: installer.md
   - Concepts:
       - Architecture: architecture.md
       - Communication: communication.md

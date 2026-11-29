@@ -25,6 +25,8 @@ add_subdirectory(apps/client)
 add_subdirectory(apps/orchestrator)
 add_subdirectory(apps/simrelease)
 
+include(Installer)   # install components (agent, orchestrator, tools, docs) + Windows NSIS installer
+
 if(SIMCONTROL_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)

@@ -10,7 +10,8 @@ apps/
 libs/
   simcore/           shared library: config, sessions, protocol, discovery, netinfo, logging, release, sha256
   simtray/           tray icon (Qt) – the only Qt dependency
-cmake/               Dependencies.cmake (FetchContent), EmbedFiles.cmake
+cmake/               Dependencies.cmake (FetchContent), EmbedFiles.cmake, Installer.cmake
+installer/windows/   NSIS script for the Windows setup
 configs/             production examples + dev/ configs for local runs
 docs/                this documentation (MkDocs)
 tests/               GoogleTest suites + fake_sim_app
