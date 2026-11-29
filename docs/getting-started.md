@@ -47,7 +47,7 @@ machines `DEV-A` and `DEV-B`. The dev profiles start `fake_sim_app`, so no simul
     opens the browser). The compound first kills leftovers of earlier runs, builds once, then starts
     the three programs under the debugger.
 
-    Without a debugger: *Terminal → Run Task → **run dev (no debugger)***.
+    Without a debugger: *Terminal → Run Task*, then **run dev (no debugger)**.
 
 === "Terminal"
 
