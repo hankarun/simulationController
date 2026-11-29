@@ -1,0 +1,20 @@
+syntax = "proto3";
+package simcontrol.wire;
+
+message Envelope {
+  uint32 protocol = 1;        // protocol major version
+  string request_id = 2;      // set on requests; echoed on replies/stream items
+  string method = 3;          // e.g. "controller.StartSession", "agent.Control"
+  enum Kind {
+    KIND_REQUEST     = 0;
+    KIND_REPLY       = 1;
+    KIND_STREAM_ITEM = 2;
+    KIND_STREAM_END  = 3;
+    KIND_ERROR       = 4;
+    KIND_CANCEL      = 5;
+  }
+  Kind kind = 4;
+  bytes payload = 5;          // serialized request/response message
+  uint32 error_code = 6;      // gRPC-like status codes (OK, NOT_FOUND, UNAVAILABLE...)
+  string error_message = 7;
+}

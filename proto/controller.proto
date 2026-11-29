@@ -1,0 +1,96 @@
+syntax = "proto3";
+package simcontrol.controller;
+
+import "common.proto";
+
+service ControllerService {
+  rpc Hello(HelloRequest) returns (HelloReply);
+  rpc ListProfiles(SystemRef) returns (ProfileList);
+  rpc Plan(StartSessionRequest) returns (SessionPlan);           // dry run
+  rpc StartSession(StartSessionRequest) returns (stream SessionProgress);
+  rpc StopSession(StopSessionRequest) returns (stream SessionProgress);
+  rpc SubscribeStatus(SystemRef) returns (stream SystemStatus);
+  rpc SubscribeLogs(LogFilter) returns (stream simcontrol.LogLine);
+  rpc SubscribeAlerts(SystemRef) returns (stream Alert);
+  rpc GetMetricsHistory(MetricsQuery) returns (MetricsHistory);
+  rpc SetFocusMachine(simcontrol.MachineRef) returns (Empty);   // faster metrics while viewed
+  rpc ListFiles(FileQuery) returns (FileListReply);
+  rpc DownloadFile(FileQuery) returns (stream FileData);
+  rpc Power(PowerRequest) returns (Empty);                       // wake / shutdown
+}
+
+message Empty {}
+message SystemRef { string system_id = 1; }
+message ProfileList { repeated string profiles = 1; }   // not defined in plan draft v0.1
+
+message HelloRequest {
+  string client_type = 1;      // "qt", "cli", "web"
+  string station_hint = 2;     // optional, e.g. "trainer_a"
+  string machine_mac  = 3;     // lets orchestrator resolve station automatically
+  string auth_token   = 4;
+}
+message HelloReply {
+  string system_id = 1;
+  string station   = 2;
+  repeated string roles = 3;   // "trainer", "technician", "admin"
+}
+
+message StartSessionRequest {
+  string system_id = 1;
+  string profile   = 2;
+  string as_station = 3;
+  map<string,string> vars = 4;  // e.g. scenario
+  bool include_optional = 5;
+}
+
+message PlannedStep { uint32 index = 1; repeated PlannedApp apps = 2; }
+message PlannedApp  { string machine = 1; string app = 2; string path = 3; repeated string args = 4; }
+message SessionPlan { repeated string units = 1; repeated PlannedStep steps = 2; repeated string conflicts = 3; }
+
+message SessionProgress {
+  string session_id = 1;
+  uint32 step = 2;
+  uint32 total_steps = 3;
+  repeated simcontrol.AppStatus apps = 4;
+  bool done = 5;
+  bool failed = 6;
+  string message = 7;
+}
+
+message StopSessionRequest { string system_id = 1; string session_id = 2; bool force = 3; }
+
+message MachineStatus {
+  string machine_id = 1;
+  bool online = 2;
+  repeated simcontrol.AppStatus apps = 3;
+  simcontrol.Metrics latest = 4;
+}
+message UnitStatus { string unit = 1; string state = 2; string session_id = 3; }
+message SessionInfo { string id = 1; string profile = 2; string owner = 3; int64 started = 4; }
+
+message SystemStatus {
+  string system_id = 1;
+  repeated MachineStatus machines = 2;
+  repeated UnitStatus units = 3;
+  repeated SessionInfo sessions = 4;
+}
+
+message Alert { string system_id = 1; string machine_id = 2; string level = 3; string message = 4; int64 time = 5; }
+
+message LogFilter {
+  string system_id = 1;
+  repeated string machines = 2;
+  repeated string apps = 3;
+  simcontrol.LogLevel min_level = 4;
+  string session_id = 5;
+  uint32 backlog_lines = 6;   // send last N lines first
+}
+
+message MetricsQuery   { simcontrol.MachineRef machine = 1; int64 from = 2; int64 to = 3; }
+message MetricsHistory { repeated simcontrol.Metrics samples = 1; }
+
+message FileQuery     { simcontrol.MachineRef machine = 1; string path = 2; }
+message FileListReply { repeated string names = 1; string error = 2; }
+message FileData      { bytes data = 1; uint64 offset = 2; bool last = 3; string sha256 = 4; }
+
+message PowerRequest { string system_id = 1; enum Action { WAKE = 0; SHUTDOWN = 1; REBOOT = 2; } Action action = 2; repeated string machines = 3; }

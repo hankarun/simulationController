@@ -1,0 +1,112 @@
+syntax = "proto3";
+package simcontrol.agent;
+
+import "common.proto";
+
+service AgentService {
+  // Control channel: agent opens it, both sides send messages.
+  rpc Control(stream AgentToOrch) returns (stream OrchToAgent);
+  // Logs: agent → orchestrator, high volume.
+  rpc PushLogs(stream simcontrol.LogLine) returns (LogAck);
+  // Files: orchestrator requests are delivered via Control; data uploaded here.
+  rpc UploadFile(stream FileChunk) returns (FileAck);
+}
+
+// ---------- Agent → Orchestrator ----------
+message AgentToOrch {
+  oneof msg {
+    Register       register    = 1;
+    Heartbeat      heartbeat   = 2;
+    simcontrol.AppStatus app_status = 3;
+    simcontrol.Metrics   metrics    = 4;
+    CommandResult  result      = 5;
+    FileList       file_list   = 6;
+    InventoryInfo  inventory   = 7;   // installed software versions
+  }
+}
+
+message Register {
+  string agent_version    = 1;
+  uint32 protocol_major   = 2;
+  string hostname         = 3;
+  repeated simcontrol.NetworkInterface interfaces = 4;
+  string hardware_summary = 5;        // CPU, RAM, GPU model
+  repeated simcontrol.AppStatus running_apps = 6; // re-adopt after orchestrator restart
+}
+
+message Heartbeat { uint64 seq = 1; }
+
+message CommandResult {
+  string request_id = 1;
+  bool ok = 2;
+  string error = 3;
+}
+
+// ---------- Orchestrator → Agent ----------
+message OrchToAgent {
+  oneof msg {
+    AssignIdentity assign      = 1;
+    StartApp       start_app   = 2;
+    StopApp        stop_app    = 3;
+    SetMetricsRate metrics_rate= 4;
+    ListFiles      list_files  = 5;
+    GetFile        get_file    = 6;
+    Deploy         deploy      = 7;
+    Power          power       = 8;
+  }
+}
+
+message AssignIdentity { string system_id = 1; string machine_id = 2; }
+
+message ReadyCheck {
+  oneof check {
+    uint32 tcp_port  = 1;
+    string log_regex = 2;
+    string window_title_regex = 3;
+    uint32 alive_for_s = 4;
+  }
+  uint32 timeout_s = 10;
+}
+
+message StartApp {
+  string request_id = 1;
+  string session_id = 2;
+  string app_name   = 3;
+  string path       = 4;
+  repeated string args = 5;
+  string working_dir   = 6;
+  map<string,string> env = 7;
+  ReadyCheck ready     = 8;
+  bool capture_output  = 9;
+  repeated string log_file_globs = 10;
+  bool kill_stale      = 11;
+}
+
+message StopApp {
+  string request_id = 1;
+  string app_name   = 2;
+  uint32 graceful_timeout_s = 3;
+}
+
+message SetMetricsRate { uint32 interval_ms = 1; }
+
+message ListFiles { string request_id = 1; string dir = 2; }
+message FileEntry { string name = 1; bool is_dir = 2; uint64 size = 3; int64 mtime = 4; }
+message FileList  { string request_id = 1; repeated FileEntry entries = 2; string error = 3; }
+
+message GetFile   { string request_id = 1; string path = 2; }
+message FileChunk { string request_id = 1; uint64 offset = 2; bytes data = 3; bool last = 4; string sha256 = 5; }
+message FileAck   { bool ok = 1; string error = 2; }
+
+message Deploy {
+  string request_id = 1;
+  string release    = 2;
+  repeated Package packages = 3;
+}
+message Package { string name = 1; string url = 2; string sha256 = 3; string install_to = 4; }
+
+message InventoryInfo { repeated string installed_releases = 1; }
+
+message Power { enum Action { SHUTDOWN = 0; REBOOT = 1; } Action action = 1; }
+
+message LogAck { uint64 accepted = 1; uint64 dropped = 2; }

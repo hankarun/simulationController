@@ -1,0 +1,118 @@
+# Local development system: two agents on this PC (configs/dev/agent.toml and agent-b.toml)
+# claim the machines DEV-A / DEV-B via [identity] machine, and run tests/fake_sim_app.
+system_id   = "dev"
+description = "Local development (fake_sim_app)"
+extends     = []
+
+[vars]
+# Relative to the agents' working directory (the workspace root in .vscode/launch.json).
+# Windows (MSVC preset): "build/windows-msvc/tests/Debug/fake_sim_app.exe"
+fake_app = "build/debug/tests/fake_sim_app"
+
+[machines]
+DEV-A = { hostname = "dev-a.invalid" }   # matched by [identity] in configs/dev/agent.toml
+DEV-B = { hostname = "dev-b.invalid" }   # matched by [identity] in configs/dev/agent-b.toml
+
+[profiles.demo]
+description = "Joint session on both PCs: server first (waits for its TCP port), then two visuals and a sound app"
+
+[[profiles.demo.apps]]
+name = "server"
+machine = "DEV-A"
+path = "{fake_app}"
+args = ["--name", "server", "--startup-delay", "2", "--port", "17500"]
+ready = { tcp_port = 17500, timeout_s = 10 }
+
+[[profiles.demo.apps]]
+name = "visual_left"
+machine = "DEV-A"
+path = "{fake_app}"
+args = ["--name", "visual_left", "--session", "{session_id}"]
+depends_on = ["server"]
+ready = { alive_for_s = 2 }
+
+[[profiles.demo.apps]]
+name = "visual_right"
+machine = "DEV-B"
+path = "{fake_app}"
+args = ["--name", "visual_right"]
+depends_on = ["server"]
+ready = { alive_for_s = 2 }
+
+[[profiles.demo.apps]]
+name = "sound"
+machine = "DEV-B"
+path = "{fake_app}"
+args = ["--name", "sound"]
+depends_on = ["visual_left", "visual_right"]
+ready = { alive_for_s = 1 }
+stop_timeout_s = 3
+
+# solo_a / solo_b use one machine each, so two "trainers" can run them at the same time.
+[profiles.solo_a]
+description = "Trainer A alone on DEV-A"
+station = "trainer_a"
+
+[[profiles.solo_a.apps]]
+name = "server_a"
+machine = "DEV-A"
+path = "{fake_app}"
+args = ["--name", "server_a"]
+ready = { alive_for_s = 1 }
+
+[[profiles.solo_a.apps]]
+name = "visual_a"
+machine = "DEV-A"
+path = "{fake_app}"
+args = ["--name", "visual_a"]
+depends_on = ["server_a"]
+ready = { alive_for_s = 1 }
+
+[profiles.solo_b]
+description = "Trainer B alone on DEV-B"
+station = "trainer_b"
+
+[[profiles.solo_b.apps]]
+name = "server_b"
+machine = "DEV-B"
+path = "{fake_app}"
+args = ["--name", "server_b"]
+ready = { alive_for_s = 1 }
+
+[[profiles.solo_b.apps]]
+name = "visual_b"
+machine = "DEV-B"
+path = "{fake_app}"
+args = ["--name", "visual_b"]
+depends_on = ["server_b"]
+ready = { alive_for_s = 1 }
+
+[profiles.crash_test]
+description = "Second app crashes 3 s after start: the session stops everything (stop_all)"
+
+[[profiles.crash_test.apps]]
+name = "server"
+machine = "DEV-A"
+path = "{fake_app}"
+args = ["--name", "server"]
+ready = { alive_for_s = 1 }
+
+[[profiles.crash_test.apps]]
+name = "flaky"
+machine = "DEV-B"
+path = "{fake_app}"
+args = ["--name", "flaky", "--run-for", "1", "--exit-code", "3"]
+depends_on = ["server"]
+ready = { alive_for_s = 3 }
+
+[profiles.stubborn]
+description = "App ignores the stop request and is killed after its 2 s graceful timeout"
+on_start_failure = "keep_running"
+
+[[profiles.stubborn.apps]]
+name = "stubborn"
+machine = "DEV-A"
+path = "{fake_app}"
+args = ["--name", "stubborn", "--ignore-term"]
+ready = { alive_for_s = 1 }
+stop_timeout_s = 2

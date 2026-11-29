@@ -1,0 +1,22 @@
+# Example system (plan section 7.4). Machines are matched by MAC address.
+system_id   = "SYS-101"
+description = "Customer X – two stations, 3-screen drivers"
+extends     = ["base"]
+
+[vars]
+install_dir = "C:/Sim/2.4.0"
+# Until {server_ip} is resolved from agent registration (plan 7.5), set the addresses here.
+server_a_ip = "192.168.101.10"
+server_b_ip = "192.168.101.11"
+
+[machines]
+SERVER-A  = { mac = "00:1A:2B:3C:4D:01" }
+SERVER-B  = { mac = "00:1A:2B:3C:4D:02" }
+TRAINER-A = { mac = "00:1A:2B:3C:4D:03" }
+TRAINER-B = { mac = "00:1A:2B:3C:4D:04" }
+A1 = { mac = "00:1A:2B:3C:4D:11" }
+A2 = { mac = "00:1A:2B:3C:4D:12" }
+A3 = { mac = "00:1A:2B:3C:4D:13" }
+B1 = { mac = "00:1A:2B:3C:4D:21" }
+B2 = { mac = "00:1A:2B:3C:4D:22" }
+B3 = { mac = "00:1A:2B:3C:4D:23" }

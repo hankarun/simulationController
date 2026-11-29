@@ -1,0 +1,30 @@
+# simclient configuration (one per PC)
+
+[orchestrator]
+# Leave empty (or remove) to find the orchestrator automatically via UDP discovery.
+# addresses = ["192.168.101.10:7000", "192.168.101.11:7000"]   # primary first, then backups
+addresses = []
+
+[discovery]
+port = 7099
+# name = "site-1"     # only accept an orchestrator announced with this name
+timeout_ms = 1500
+retry_s = 3
+
+[files]
+allowed_dirs = ["C:/Sim/logs"]
+
+[logging]
+dir = "logs"
+
+[status_page]
+port = 7098    # local page at http://127.0.0.1:7098/ (0 = off)
+
+[identity]
+# The orchestrator finds this PC by its MAC address. Set a name only on test benches that
+# run several agents per PC.
+# machine = "A1"
+
+[power]
+allow = true       # accept shutdown / restart from the orchestrator
+# simulate = true  # log only

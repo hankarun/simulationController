@@ -1,0 +1,17 @@
+# Local development. Port 7000 is taken by AirPlay Receiver on macOS, so dev uses 17000.
+[system]
+id = "dev"              # configs/systems/dev.toml
+
+[paths]
+config_root = "configs"
+data_dir    = "build/dev-data/orchestrator"
+
+[ports]
+agent      = 17000
+controller = 17001
+web        = 18080
+
+[discovery]
+enabled = true
+port    = 7099
+name    = "dev"

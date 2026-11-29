@@ -1,0 +1,112 @@
+# Session profiles shared by every system (plan section 7.2). Pulled in with extends = ["base"].
+# A system file (systems/<id>.toml) may add profiles or replace one by using the same name.
+#
+# [profiles.<name>]
+#   description      = "..."                       shown in the controller
+#   station          = "trainer_a"                 trainer station it belongs to (optional, for filtering)
+#   on_start_failure = "stop_all" | "keep_running"  what to do when an app fails to start
+#   vars             = { key = "value" }            extra {variables} for this profile
+#
+# [[profiles.<name>.apps]]                          one entry per app
+#   name           = "visual_center"                unique in the profile
+#   machine        = "A2"                           a name from the system's [machines]
+#   path           = "{install_dir}/visual.exe"
+#   args           = ["--server", "{server_ip}"]
+#   working_dir    = "{install_dir}"
+#   env            = { SIM_MODE = "train" }
+#   depends_on     = ["server"]                     started after these are READY
+#   ready          = { alive_for_s = 3 }            or { tcp_port = 5000, timeout_s = 30 }
+#   stop_timeout_s = 10                             graceful stop, then kill
+#
+# Sessions run in parallel as long as they use different machines: a session reserves every
+# machine of its profile while it is active, so solo_a and solo_b can run at the same time.
+#
+# Variables: [vars] of the layers and the system, profile vars, {system_id}, {session_id}, {profile}.
+
+[profiles.solo_a]
+description = "Station A trains alone: server A, trainer A, driver unit A"
+station = "trainer_a"
+
+[[profiles.solo_a.apps]]
+name = "server"
+machine = "SERVER-A"
+path = "{install_dir}/server/simserver.exe"
+args = ["--session", "{session_id}"]
+working_dir = "{install_dir}/server"
+ready = { tcp_port = 5000, timeout_s = 60 }
+
+[[profiles.solo_a.apps]]
+name = "instructor"
+machine = "TRAINER-A"
+path = "{install_dir}/trainer/instructor.exe"
+args = ["--server", "{server_a_ip}:5000"]
+depends_on = ["server"]
+ready = { alive_for_s = 3 }
+
+[[profiles.solo_a.apps]]
+name = "visual_left"
+machine = "A1"
+path = "{install_dir}/visual/visual.exe"
+args = ["--server", "{server_a_ip}:5000", "--channel", "left"]
+depends_on = ["server"]
+ready = { alive_for_s = 3 }
+
+[[profiles.solo_a.apps]]
+name = "visual_center"
+machine = "A2"
+path = "{install_dir}/visual/visual.exe"
+args = ["--server", "{server_a_ip}:5000", "--channel", "center"]
+depends_on = ["server"]
+ready = { alive_for_s = 3 }
+
+[[profiles.solo_a.apps]]
+name = "visual_right"
+machine = "A3"
+path = "{install_dir}/visual/visual.exe"
+args = ["--server", "{server_a_ip}:5000", "--channel", "right"]
+depends_on = ["server"]
+ready = { alive_for_s = 3 }
+
+[profiles.solo_b]
+description = "Station B trains alone: server B, trainer B, driver unit B"
+station = "trainer_b"
+
+[[profiles.solo_b.apps]]
+name = "server"
+machine = "SERVER-B"
+path = "{install_dir}/server/simserver.exe"
+args = ["--session", "{session_id}"]
+working_dir = "{install_dir}/server"
+ready = { tcp_port = 5000, timeout_s = 60 }
+
+[[profiles.solo_b.apps]]
+name = "instructor"
+machine = "TRAINER-B"
+path = "{install_dir}/trainer/instructor.exe"
+args = ["--server", "{server_b_ip}:5000"]
+depends_on = ["server"]
+ready = { alive_for_s = 3 }
+
+[[profiles.solo_b.apps]]
+name = "visual_left"
+machine = "B1"
+path = "{install_dir}/visual/visual.exe"
+args = ["--server", "{server_b_ip}:5000", "--channel", "left"]
+depends_on = ["server"]
+ready = { alive_for_s = 3 }
+
+[[profiles.solo_b.apps]]
+name = "visual_center"
+machine = "B2"
+path = "{install_dir}/visual/visual.exe"
+args = ["--server", "{server_b_ip}:5000", "--channel", "center"]
+depends_on = ["server"]
+ready = { alive_for_s = 3 }
+
+[[profiles.solo_b.apps]]
+name = "visual_right"
+machine = "B3"
+path = "{install_dir}/visual/visual.exe"
+args = ["--server", "{server_b_ip}:5000", "--channel", "right"]
+depends_on = ["server"]
+ready = { alive_for_s = 3 }

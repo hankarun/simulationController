@@ -1,0 +1,41 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build debug",
+      "type": "shell",
+      "command": "cmake --build --preset debug",
+      "windows": { "command": "cmake --build --preset windows-debug" },
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      // Leftovers from earlier debug sessions hold the ports (and on macOS can stay frozen
+      // after the debugger exits), so every compound launch starts from a clean slate.
+      "label": "kill dev processes",
+      "type": "shell",
+      "command": "pkill -9 -f 'build/debug/(apps/client/simclient|apps/orchestrator/simorchestrator|tests/fake_sim_app)'; exit 0",
+      "windows": {
+        "command": "taskkill /F /T /IM simclient.exe /IM simorchestrator.exe /IM fake_sim_app.exe 2>$null; exit 0"
+      },
+      "presentation": { "reveal": "silent" },
+      "problemMatcher": []
+    },
+    {
+      "label": "prepare dev",
+      "dependsOrder": "sequence",
+      "dependsOn": ["kill dev processes", "build debug"],
+      "problemMatcher": []
+    },
+    {
+      // Same three programs without a debugger: the quickest way to try the system.
+      // Stop with the trash-can / Ctrl+C in the task terminal; that stops all three.
+      "label": "run dev (no debugger)",
+      "type": "shell",
+      "command": "trap 'kill 0' EXIT INT TERM; build/debug/apps/orchestrator/simorchestrator --config configs/dev/orchestrator.toml & sleep 1; build/debug/apps/client/simclient --config configs/dev/agent.toml & build/debug/apps/client/simclient --config configs/dev/agent-b.toml & wait",
+      "dependsOn": ["prepare dev"],
+      "isBackground": true,
+      "problemMatcher": []
+    }
+  ]
+}

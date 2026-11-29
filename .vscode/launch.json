@@ -1,0 +1,119 @@
+{
+  // Dev configs (configs/dev/*) use ports 17000/18080/17098 because macOS AirPlay holds 7000.
+  // The client has no orchestrator address configured: it finds the orchestrator via UDP discovery.
+  // Client and Client B claim machines DEV-A / DEV-B of configs/systems/dev.toml (profiles use fake_sim_app).
+  //
+  // The compounds build once ("prepare dev": kill leftovers, then build) and launch the hidden
+  // "(no build)" variants. Running "build debug" once per program at the same time makes VS Code
+  // skip some of them. Without a debugger: Terminal > Run Task > "run dev (no debugger)".
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Orchestrator",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/debug/apps/orchestrator/simorchestrator",
+      "args": ["--config", "configs/dev/orchestrator.toml"],
+      "cwd": "${workspaceFolder}",
+      "MIMode": "lldb",
+      "preLaunchTask": "build debug",
+      "windows": {
+        "type": "cppvsdbg",
+        "program": "${workspaceFolder}/build/windows-msvc/apps/orchestrator/Debug/simorchestrator.exe"
+      }
+    },
+    {
+      "name": "Client",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/debug/apps/client/simclient",
+      "args": ["--config", "configs/dev/agent.toml"],
+      "cwd": "${workspaceFolder}",
+      "MIMode": "lldb",
+      "preLaunchTask": "build debug",
+      "windows": {
+        "type": "cppvsdbg",
+        "program": "${workspaceFolder}/build/windows-msvc/apps/client/Debug/simclient.exe"
+      }
+    },
+    {
+      "name": "Client B",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/debug/apps/client/simclient",
+      "args": ["--config", "configs/dev/agent-b.toml"],
+      "cwd": "${workspaceFolder}",
+      "MIMode": "lldb",
+      "preLaunchTask": "build debug",
+      "windows": {
+        "type": "cppvsdbg",
+        "program": "${workspaceFolder}/build/windows-msvc/apps/client/Debug/simclient.exe"
+      }
+    },
+    {
+      "name": "Controller (web)",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:18080/",
+      "webRoot": "${workspaceFolder}"
+    },
+
+    // ---- used by the compounds: same as above, without their own build step
+    {
+      "name": "Orchestrator (no build)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/debug/apps/orchestrator/simorchestrator",
+      "args": ["--config", "configs/dev/orchestrator.toml"],
+      "cwd": "${workspaceFolder}",
+      "MIMode": "lldb",
+      "presentation": { "hidden": true },
+      "windows": {
+        "type": "cppvsdbg",
+        "program": "${workspaceFolder}/build/windows-msvc/apps/orchestrator/Debug/simorchestrator.exe"
+      }
+    },
+    {
+      "name": "Client (no build)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/debug/apps/client/simclient",
+      "args": ["--config", "configs/dev/agent.toml"],
+      "cwd": "${workspaceFolder}",
+      "MIMode": "lldb",
+      "presentation": { "hidden": true },
+      "windows": {
+        "type": "cppvsdbg",
+        "program": "${workspaceFolder}/build/windows-msvc/apps/client/Debug/simclient.exe"
+      }
+    },
+    {
+      "name": "Client B (no build)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/debug/apps/client/simclient",
+      "args": ["--config", "configs/dev/agent-b.toml"],
+      "cwd": "${workspaceFolder}",
+      "MIMode": "lldb",
+      "presentation": { "hidden": true },
+      "windows": {
+        "type": "cppvsdbg",
+        "program": "${workspaceFolder}/build/windows-msvc/apps/client/Debug/simclient.exe"
+      }
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Orchestrator + Client + Controller",
+      "configurations": ["Orchestrator (no build)", "Client (no build)", "Client B (no build)", "Controller (web)"],
+      "preLaunchTask": "prepare dev",
+      "stopAll": true
+    },
+    {
+      "name": "Orchestrator + Client",
+      "configurations": ["Orchestrator (no build)", "Client (no build)", "Client B (no build)"],
+      "preLaunchTask": "prepare dev",
+      "stopAll": true
+    }
+  ]
+}

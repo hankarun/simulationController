@@ -1,0 +1,20 @@
+# Local development: auto-discovers the dev orchestrator on this machine.
+[orchestrator]
+addresses = []
+
+[discovery]
+port = 7099
+name = "dev"
+
+[logging]
+dir = "build/dev-data/client-logs"
+
+[status_page]
+port = 17098
+
+[identity]
+machine = "DEV-A"
+
+[power]
+allow = true
+simulate = true    # development: never really shut down this PC

@@ -1,0 +1,24 @@
+# simorchestrator configuration
+
+[system]
+id = "SYS-101"          # loads <config_root>/systems/SYS-101.toml
+
+[paths]
+config_root = "configs"
+data_dir    = "data"
+
+[network]
+bind_address = "0.0.0.0"
+
+[ports]
+agent      = 7000
+controller = 7001
+web        = 8080
+
+[discovery]
+enabled = true
+port    = 7099
+name    = "simcontrol"    # clients can filter on this when several orchestrators share a network
+
+[agents]
+timeout_ms = 5000      # agent offline after this long without a heartbeat

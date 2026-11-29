@@ -1,0 +1,35 @@
+/* Small additions on top of Bootstrap 5.3. Colors come from Bootstrap's variables, so the
+   light / dark color modes work without extra rules. */
+
+.live-dot {
+  display: inline-block; width: .55rem; height: .55rem; border-radius: 50%;
+  background: var(--bs-secondary-color);
+}
+.live-dot.on { background: var(--bs-success); box-shadow: 0 0 0 .2rem rgba(var(--bs-success-rgb), .2); }
+.live-dot.off { background: var(--bs-danger); }
+
+.state-badge { font-weight: 600; letter-spacing: .02em; }
+.state-badge::before {
+  content: ""; display: inline-block; width: .45rem; height: .45rem; border-radius: 50%;
+  background: currentColor; margin-right: .35rem; vertical-align: .08rem;
+}
+.state-STARTING::before, .state-STOPPING::before { animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .25; } }
+
+.step-chip { font-weight: 500; }
+.step-arrow { color: var(--bs-secondary-color); font-size: .8rem; }
+
+.session-card .progress { height: .4rem; }
+.session-card.finished { opacity: .85; }
+.session-card .table td, .session-card .table th { padding: .35rem .75rem; }
+.session-card tr.step-first td { border-top: 2px solid var(--bs-border-color); }
+
+.log {
+  max-height: 22rem; overflow: auto; font-size: .78rem; line-height: 1.5;
+  white-space: pre-wrap; background: var(--bs-tertiary-bg);
+}
+.log .warning, .log .error, .log .critical { color: var(--bs-danger-text-emphasis); }
+.log .debug, .log .trace { color: var(--bs-secondary-color); }
+
+td.num, th.num { font-variant-numeric: tabular-nums; }
+.table > :not(caption) > * > * { background-color: transparent; }

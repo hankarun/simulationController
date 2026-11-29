@@ -1,0 +1,20 @@
+# Second local agent (machine DEV-B), so dev sessions span two "PCs".
+[orchestrator]
+addresses = []
+
+[discovery]
+port = 7099
+name = "dev"
+
+[logging]
+dir = "build/dev-data/client-b-logs"
+
+[status_page]
+port = 17097
+
+[identity]
+machine = "DEV-B"
+
+[power]
+allow = true
+simulate = true    # development: never really shut down this PC
