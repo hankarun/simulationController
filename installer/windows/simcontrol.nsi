@@ -7,11 +7,13 @@
 ; Layout on the PC
 ;   %ProgramFiles%\SimControl\bin\        programs, Qt and MSVC runtime
 ;   %ProgramFiles%\SimControl\docs\       PDF manual (optional)
+;   %ProgramFiles%\SimControl\docs\html\  documentation as web pages (optional)
 ;   %ProgramData%\SimControl\configs\     agent.toml, orchestrator.toml, base\, systems\  (kept on upgrade)
 ;   %ProgramData%\SimControl\logs\, data\ written by the programs (their working directory)
 ;
 ; Command line (also for silent roll-out with /S)
-;   /AGENT /ORCHESTRATOR /TOOLS /DOCS   install only these modules (default: the page's selection,
+;   /AGENT /ORCHESTRATOR /TOOLS /DOCS /WEBDOCS
+;                                       install only these modules (default: the page's selection,
 ;                                       or on an upgrade the modules installed before)
 ;   /NOAUTOSTART                        do not start the programs at logon
 ;   /NOFIREWALL                         do not add Windows Firewall rules
@@ -42,6 +44,9 @@ SetCompressor /SOLID lzma
 
 !if /FileExists "${STAGE}\docs\docs\simcontrol-docs.pdf"
   !define HAVE_DOCS
+!endif
+!if /FileExists "${STAGE}\webdocs\docs\html\index.html"
+  !define HAVE_WEBDOCS
 !endif
 
 !include MUI2.nsh
@@ -211,6 +216,16 @@ Section "Documentation (PDF)" SecDocs
 SectionEnd
 !endif
 
+!ifdef HAVE_WEBDOCS
+Section "Documentation (web pages)" SecWebDocs
+  RMDir /r "$INSTDIR\docs\html"   ; no stale pages from an older version
+  SetOutPath "$INSTDIR\docs\html"
+  File /r "${STAGE}\webdocs\docs\html\*.*"
+  CreateShortCut "$SMPROGRAMS\${PRODUCT}\${PRODUCT} Documentation (web).lnk" "$INSTDIR\docs\html\index.html"
+  WriteRegDWORD HKLM "${REG_KEY}" "WebDocs" 1
+SectionEnd
+!endif
+
 ; Removes what an earlier install put on this PC for modules / options that are now unselected,
 ; then registers the program in "Apps & features".
 Section "-Finish" SecFinish
@@ -245,11 +260,19 @@ Section "-Finish" SecFinish
   ${EndIf}
 !ifdef HAVE_DOCS
   ${IfNot} ${SectionIsSelected} ${SecDocs}
-    RMDir /r "$INSTDIR\docs"
+    Delete "$INSTDIR\docs\simcontrol-docs.pdf"
     Delete "$SMPROGRAMS\${PRODUCT}\${PRODUCT} Documentation.lnk"
     WriteRegDWORD HKLM "${REG_KEY}" "Docs" 0
   ${EndIf}
 !endif
+!ifdef HAVE_WEBDOCS
+  ${IfNot} ${SectionIsSelected} ${SecWebDocs}
+    RMDir /r "$INSTDIR\docs\html"
+    Delete "$SMPROGRAMS\${PRODUCT}\${PRODUCT} Documentation (web).lnk"
+    WriteRegDWORD HKLM "${REG_KEY}" "WebDocs" 0
+  ${EndIf}
+!endif
+  RMDir "$INSTDIR\docs"   ; only if empty
 
   WriteRegStr HKLM "${UNINST_KEY}" "DisplayName" "${PRODUCT}"
   WriteRegStr HKLM "${UNINST_KEY}" "DisplayVersion" "${VERSION}"
@@ -281,6 +304,9 @@ SectionEnd
   !insertmacro MUI_DESCRIPTION_TEXT ${SecTools} "simrelease: create and check product releases (build machine / orchestrator)."
 !ifdef HAVE_DOCS
   !insertmacro MUI_DESCRIPTION_TEXT ${SecDocs} "The complete manual as PDF, linked in the Start menu."
+!endif
+!ifdef HAVE_WEBDOCS
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecWebDocs} "The manual as web pages with search, opened in the browser from the Start menu. Works offline."
 !endif
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
@@ -371,9 +397,17 @@ Function .onInit
       !insertmacro UnselectSection ${SecDocs}
     ${EndIf}
 !endif
+!ifdef HAVE_WEBDOCS
+    ClearErrors
+    ReadRegDWORD $0 HKLM "${REG_KEY}" "WebDocs"
+    ${If} $0 == 0
+    ${AndIfNot} ${Errors}
+      !insertmacro UnselectSection ${SecWebDocs}
+    ${EndIf}
+!endif
   ${EndIf}
 
-  ; Command line: /AGENT /ORCHESTRATOR /TOOLS /DOCS select exactly these modules.
+  ; Command line: /AGENT /ORCHESTRATOR /TOOLS /DOCS /WEBDOCS select exactly these modules.
   ${GetParameters} $R0
   StrCpy $R1 0   ; any module flag given?
   ClearErrors
@@ -396,6 +430,11 @@ Function .onInit
   ${IfNot} ${Errors}
     StrCpy $R1 1
   ${EndIf}
+  ClearErrors
+  ${GetOptions} $R0 "/WEBDOCS" $R2
+  ${IfNot} ${Errors}
+    StrCpy $R1 1
+  ${EndIf}
 
   ${If} $R1 == 1
     !insertmacro UNSELECT_MODULE ${SecAgent} ${SecAgentAuto} ${SecAgentFw}
@@ -403,6 +442,9 @@ Function .onInit
     !insertmacro UnselectSection ${SecTools}
 !ifdef HAVE_DOCS
     !insertmacro UnselectSection ${SecDocs}
+!endif
+!ifdef HAVE_WEBDOCS
+    !insertmacro UnselectSection ${SecWebDocs}
 !endif
     ClearErrors
     ${GetOptions} $R0 "/AGENT" $R2
@@ -424,6 +466,13 @@ Function .onInit
     ${GetOptions} $R0 "/DOCS" $R2
     ${IfNot} ${Errors}
       !insertmacro SelectSection ${SecDocs}
+    ${EndIf}
+!endif
+!ifdef HAVE_WEBDOCS
+    ClearErrors
+    ${GetOptions} $R0 "/WEBDOCS" $R2
+    ${IfNot} ${Errors}
+      !insertmacro SelectSection ${SecWebDocs}
     ${EndIf}
 !endif
   ${EndIf}

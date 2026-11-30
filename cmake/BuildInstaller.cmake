@@ -16,7 +16,7 @@ set(stage "${BUILD_DIR}/installer-stage")
 file(TO_NATIVE_PATH "${stage}" stage_native)   # NSIS wildcards need backslashes
 file(REMOVE_RECURSE "${stage}")
 
-foreach(component runtime agent orchestrator tools docs)
+foreach(component runtime agent orchestrator tools docs webdocs)
     message(STATUS "Staging ${component}")
     execute_process(
         COMMAND "${CMAKE_COMMAND}" --install "${BUILD_DIR}" --config "${CONFIG}"

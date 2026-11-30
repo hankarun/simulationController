@@ -5,6 +5,7 @@
 #   orchestrator  bin/simorchestrator.exe (+ Qt runtime), configs/orchestrator.toml, base/, systems/
 #   tools         bin/simrelease.exe
 #   docs          docs/simcontrol-docs.pdf (if built with scripts/docs-pdf.sh)
+#   webdocs       docs/html/ static documentation pages (if built with mkdocs build)
 #   runtime       MSVC runtime DLLs (Windows; always installed)
 #
 # Windows:  cmake --build --preset windows-installer
@@ -20,6 +21,13 @@ install(DIRECTORY configs/base DESTINATION configs COMPONENT orchestrator)
 install(DIRECTORY configs/systems DESTINATION configs COMPONENT orchestrator
         PATTERN "dev.toml" EXCLUDE)   # development only (fake_sim_app)
 install(FILES "${SIMCONTROL_DOCS_PDF}" DESTINATION docs COMPONENT docs OPTIONAL)
+
+# The same documentation as static web pages (mkdocs build); the webdocs module of the installer.
+set(SIMCONTROL_DOCS_SITE "${PROJECT_SOURCE_DIR}/build/site" CACHE PATH
+    "Built documentation site (mkdocs build); skipped if missing")
+if(EXISTS "${SIMCONTROL_DOCS_SITE}/index.html")
+    install(DIRECTORY "${SIMCONTROL_DOCS_SITE}/" DESTINATION docs/html COMPONENT webdocs)
+endif()
 
 if(NOT WIN32)
     return()

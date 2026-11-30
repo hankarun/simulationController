@@ -14,11 +14,128 @@ One setup program contains every module. On each PC you choose what to install: 
 | ↳ Start at logon | with the module | |
 | ↳ Windows Firewall rule | with the module | inbound allow for `simorchestrator.exe` (TCP 7000, 8080, UDP 7099) |
 | **Release tool** | off | `simrelease.exe` |
-| **Documentation (PDF)** | on | this manual; only present if the PDF was built first |
+| **Documentation (PDF)** | on | this manual as one PDF; only present if the PDF was built first |
+| **Documentation (web pages)** | on | this manual as web pages; only present if the pages were built first |
 
 Selecting a module selects its options, and unselecting it removes them. When you run a newer
 setup on a PC that already has SimControl, the page starts with the **modules installed before**.
 Modules you unselect during an upgrade are removed.
+
+## The options in detail
+
+### Agent (simclient)
+
+**Agent.** Installs `bin\simclient.exe` with the Qt DLLs it needs for its tray icon, and
+`configs\agent.toml` if no such file exists yet. Adds the Start-menu shortcut *SimControl Agent*. The
+shortcut starts the agent with `--config "C:\ProgramData\SimControl\configs\agent.toml"`, using
+`C:\ProgramData\SimControl` as the working directory. Agent logs and app output (`logs\apps\<app>.log`)
+are written there.
+
+: **Install it on** every PC that runs simulator software: servers, image generators, instructor
+  stations. Without the agent, the orchestrator cannot start anything on that PC, and the PC shows as
+  offline.
+
+: **Configure:** usually nothing. With the default `agent.toml` the agent finds the orchestrator by
+  UDP broadcast (discovery, port 7099). If broadcasts are blocked between the PCs, set
+  `[orchestrator] addresses = ["<central PC>:7000"]`. All keys:
+  [agent.toml](reference/configuration.md#agenttoml).
+
+**Start at logon.** Puts the same shortcut in the *common Startup* folder
+(`C:\ProgramData\Microsoft\Windows\Start Menu\Programs\StartUp`), so the agent starts whenever **any**
+user logs on.
+
+: **Leave it on** for simulator PCs. Together with Windows auto-logon, a PC that is woken or
+  restarted from the controller comes back online by itself.
+: **Turn it off** on a PC where you only start the agent by hand, for example a developer PC.
+: The agent is not a Windows service on purpose, see the note below.
+
+**Windows Firewall rule.** Adds the inbound rule *SimControl Agent* that allows `simclient.exe`
+(any port, all network profiles).
+
+: **Why it is needed:** the agent asks for the orchestrator with a broadcast, and the reply comes
+  back as an incoming UDP packet. Windows Firewall drops that reply without the rule, especially
+  on networks marked *Public*. The agent's connection to the orchestrator is outgoing and needs
+  no rule.
+: **Turn it off** only if the firewall is managed centrally (group policy) or if you use fixed
+  `addresses` in `agent.toml`.
+
+### Orchestrator (simorchestrator)
+
+**Orchestrator + controller web app.** Installs `bin\simorchestrator.exe` (with the Qt DLLs for its
+tray icon) and these configuration files, if they do not exist yet:
+
+| File | |
+|---|---|
+| `configs\orchestrator.toml` | ports, folders, and **which system** to load (`[system] id`) |
+| `configs\base\sessions.toml` | example profiles shared by all systems |
+| `configs\systems\*.toml` | example systems (`SYS-101`, `BSST`); add your own here |
+
+It also adds two Start-menu shortcuts: *SimControl Orchestrator*, which starts the program with
+`--config "…\configs\orchestrator.toml"`, and *SimControl Controller*, which opens
+`http://localhost:8080/`. The controller web app is built into `simorchestrator.exe`, so there is
+nothing else to install. Other PCs open it at `http://<central PC>:8080/`.
+
+: **Install it on** exactly **one** PC per site. Several orchestrators on one network would each
+  answer discovery, so agents might connect to the wrong one. If you really need two, give them
+  different `[discovery] name` values.
+: **Configure:** set `[system] id` in `orchestrator.toml` and describe your PCs and programs in
+  `configs\systems\<id>.toml`. Worked example: [BSST system](examples/bsst.md).
+
+**Start at logon.** Startup-folder shortcut for the orchestrator, like the agent's.
+
+: Turn it on if the central PC should be ready without anybody starting the program, for example
+  a PC that is always on or that is woken together with the simulators.
+
+**Windows Firewall rule (agent 7000, web 8080, discovery UDP 7099).** Adds the inbound rule
+*SimControl Orchestrator* for `simorchestrator.exe`.
+
+: **Needed** so that agents can connect (TCP 7000), browsers on other PCs can open the controller
+  (TCP 8080), and discovery broadcasts reach the orchestrator (UDP 7099). Without it, only
+  `localhost` can use the orchestrator.
+: The rule is tied to the program, not to the ports, so it keeps working if you change the ports in
+  `orchestrator.toml`.
+
+### Release tool (simrelease)
+
+Installs `bin\simrelease.exe`, a command-line tool that builds and checks release manifests
+(the file list with SHA-256 hashes of a simulator software version). It has no shortcut: run it
+from a command prompt.
+
+: **Install it on** the build machine or on the central PC, where releases are prepared. Simulator
+  PCs do not need it. See [Releases](releases.md) and [simrelease CLI](reference/simrelease.md).
+
+### Documentation (PDF)
+
+Installs `docs\simcontrol-docs.pdf`, the complete manual in one file, and the Start-menu shortcut
+*SimControl Documentation*.
+
+: Good for printing and reading on PCs without a browser. Shown only if the setup was built
+  with the PDF (`scripts/docs-pdf.sh`).
+
+### Documentation (web pages)
+
+Installs this manual as static web pages in `docs\html\` and the Start-menu shortcut
+*SimControl Documentation (web)*, which opens `docs\html\index.html` in the default browser.
+
+: The pages work **without a web server and without network access**: navigation, dark mode and
+  search work from disk. The diagrams need internet access to draw. Offline, you see their source
+  text (the PDF has them drawn).
+: Every upgrade replaces the pages completely, so they always match the installed version.
+: Shown only if the setup was built with the pages (`scripts\build-installer.bat` builds them
+  when `uv` or `mkdocs` is installed).
+
+### Folder page
+
+The *Destination folder* page sets the program folder (default `C:\Program Files\SimControl`). The
+data folder `C:\ProgramData\SimControl` cannot be changed. On an upgrade, the folder of the
+existing installation is used.
+
+### Finish page
+
+* **Start the installed programs now**: starts the orchestrator and/or agent as the logged-in
+  user, not as administrator, through their shortcuts.
+* **Open the configuration folder**: opens `C:\ProgramData\SimControl\configs` to edit the files
+  right away.
 
 ## Where things go
 
@@ -55,7 +172,7 @@ The finish page can start the programs right away and open the configuration fol
 SimControl-0.1.0-setup.exe /S /AGENT
 
 :: central PC
-SimControl-0.1.0-setup.exe /S /ORCHESTRATOR /TOOLS /DOCS
+SimControl-0.1.0-setup.exe /S /ORCHESTRATOR /TOOLS /DOCS /WEBDOCS
 
 :: other folder, no firewall rules, no autostart
 SimControl-0.1.0-setup.exe /S /AGENT /NOFIREWALL /NOAUTOSTART /D=D:\SimControl
@@ -64,7 +181,7 @@ SimControl-0.1.0-setup.exe /S /AGENT /NOFIREWALL /NOAUTOSTART /D=D:\SimControl
 | Option | |
 |---|---|
 | `/S` | silent, no pages |
-| `/AGENT` `/ORCHESTRATOR` `/TOOLS` `/DOCS` | install exactly these modules (if none is given: the default or the previously installed ones) |
+| `/AGENT` `/ORCHESTRATOR` `/TOOLS` `/DOCS` `/WEBDOCS` | install exactly these modules (if none is given: the default or the previously installed ones). `/DOCS` is the PDF, `/WEBDOCS` the web pages. A module flag also selects that module's *Start at logon* and *Firewall* options |
 | `/NOAUTOSTART` | no Startup shortcuts |
 | `/NOFIREWALL` | no firewall rules |
 | `/D=path` | install folder; must be the last option |
@@ -94,7 +211,13 @@ cmake --preset windows-msvc -DCMAKE_PREFIX_PATH=%QTDIR%
 cmake --build --preset windows-installer
 ```
 
-To put the PDF manual in the setup, run `scripts/docs-pdf.sh` (Git Bash) first.
+Documentation in the setup:
+
+* **Web pages**: the script builds them first with `mkdocs build` (through
+  [uv](https://docs.astral.sh/uv/) if it is installed, otherwise a `mkdocs` on `PATH`). With neither
+  installed, the setup has no *Documentation (web pages)* module. By hand: run
+  `mkdocs build` before `cmake --preset …`, because the pages are picked up at configure time.
+* **PDF**: run `scripts/docs-pdf.sh` (Git Bash, needs Chrome) first.
 
 Result: `build\windows-msvc\SimControl-<version>-setup.exe`. The version comes from `project()` in
 the top-level `CMakeLists.txt`.

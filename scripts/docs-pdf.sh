@@ -25,7 +25,7 @@ rm -f "$out"
 "$CHROME" --headless=new --disable-gpu --no-pdf-header-footer --user-data-dir="$profile" \
   --no-first-run --no-default-browser-check --blink-settings=preferredColorScheme=1 \
   --virtual-time-budget=15000 --run-all-compositor-stages-before-draw \
-  --print-to-pdf="$out" "file://$PWD/build/site/print_page/index.html" >/dev/null 2>&1 &
+  --print-to-pdf="$out" "file://$PWD/build/site/print_page.html" >/dev/null 2>&1 &
 pid=$!
 trap 'kill $pid 2>/dev/null; rm -rf "$profile"' EXIT
 

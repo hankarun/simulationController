@@ -2,6 +2,7 @@ site_name: SimControl
 site_description: Distributed simulation orchestration – how the system works
 docs_dir: docs
 site_dir: build/site
+exclude_docs: requirements.txt
 strict: true
 
 theme:
@@ -24,7 +25,10 @@ theme:
 
 plugins:
   - search
-  # One combined page with every chapter at /print_page/ – used for the PDF (scripts/docs-pdf.sh).
+  # Static pages that work from disk (file://) as installed by the setup, search included.
+  # Also turns off directory URLs: every page is <name>.html.
+  - offline
+  # One combined page with every chapter at print_page.html – used for the PDF (scripts/docs-pdf.sh).
   # Must stay the last plugin.
   - print-site:
       add_to_navigation: false
@@ -70,5 +74,8 @@ nav:
       - HTTP API: reference/http-api.md
       - Release manifest: reference/release-manifest.md
       - simrelease CLI: reference/simrelease.md
+  - Examples:
+      - "BSST system": examples/bsst.md
   - Development: development.md
   - Troubleshooting: troubleshooting.md
+  - FAQ: faq.md

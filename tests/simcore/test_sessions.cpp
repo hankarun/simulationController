@@ -157,7 +157,7 @@ TEST(Sessions, ExpandsVars) {
 
 // The config files shipped in the repository must load without errors.
 TEST(Sessions, RepositoryConfigsAreValid) {
-    for (const char* id : {"SYS-101", "dev"}) {
+    for (const char* id : {"SYS-101", "dev", "BSST"}) {
         auto r = loadSystem(SIMCONTROL_CONFIG_DIR, id);
         ASSERT_TRUE(std::holds_alternative<SystemConfig>(r)) << id << ": " << std::get<ConfigError>(r).message;
         const auto& sys = std::get<SystemConfig>(r);

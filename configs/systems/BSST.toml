@@ -1,0 +1,110 @@
+# BSST – Generic simulator (sample).
+# Converted from konvoy BSST DeployContent:
+#   SimulationSystemLauncher/BSST/SimulationSystemConfigurationsGeneric.xml
+#   (1_SimulationSystemLauncher_BSST_Generic.bat / 01__TKY_BSSTGenericSimulator.bat)
+#
+# Old launcher                         SimControl
+#   <simulator> <node name mac ip>       [machines]  (matched by MAC, Wake-on-LAN by MAC)
+#   <nodeCommand> ... <start .../>       [[profiles.generic.apps]]
+#   waitTime (s, sequential)             ready = { alive_for_s = ... } + depends_on
+#   start_exe relative to DeployContent  path / working_dir = {bsst_dir}
+#
+# To use it: set [system] id = "BSST" in orchestrator.toml, install the Agent on the 4 PCs and
+# check {bsst_dir} (the BSSTVersionLive folder on every PC).
+system_id   = "BSST"
+description = "BSST Generic simulator: server, driver IG, tower (kule) IG, instructor (egitmen)"
+extends     = []
+
+[vars]
+# Local folder behind the \\192.168.52.1x\BSSTVersionLive share (holds SimulationNode.exe,
+# Tky.exe, SimIGExecutables\) – the same on all 4 PCs.
+bsst_dir  = 'C:\BSSTVersionLive'   # TODO: check the real local path of the share
+server_ip = "192.168.52.10"
+
+# Test system 192.168.52.10-13 (the XML used 192.168.45.100-103 in the same order).
+[machines]
+SERVER  = { mac = "2C:4D:54:58:7B:C9" }   # 192.168.52.10  TODO: MAC from the XML, not verified
+EGITMEN = { mac = "2C:4D:54:57:D3:CA" }   # 192.168.52.11  TODO: MAC from the XML, not verified
+IG      = { mac = "18:31:BF:27:07:84" }   # 192.168.52.12  DESKTOP-OI5QS0S (verified)
+KULE    = { mac = "2C:4D:54:58:79:7A" }   # 192.168.52.13  DESKTOP-551OUG5 (verified)
+
+# ---------------------------------------------------------------------------------------------
+# Same order as the old launcher: image generators first, then the SimulationNode server, then
+# the SimulationNodes that connect to it, and the instructor station (Tky) last.
+
+[profiles.generic]
+description = "BSST Generic simulator (all 4 PCs)"
+station = "egitmen"
+
+# -- image generators (simengineapp) ---------------------------------------------------------
+[[profiles.generic.apps]]
+name = "ig_engine_d0"
+machine = "IG"
+path = '{bsst_dir}\SimIGExecutables\simengineapp.exe'
+args = ["-d", "0", "SaveIGNetworkData", "false", "InitMessagePort", "1206", "LocalListenPort", "1208"]
+working_dir = "{bsst_dir}"
+ready = { alive_for_s = 2 }
+
+[[profiles.generic.apps]]
+name = "ig_engine_d1"
+machine = "IG"
+path = '{bsst_dir}\SimIGExecutables\simengineapp.exe'
+args = ["-d", "1", "SaveIGNetworkData", "false", "InitMessagePort", "1210", "LocalListenPort", "1211"]
+working_dir = "{bsst_dir}"
+ready = { alive_for_s = 2 }
+
+[[profiles.generic.apps]]
+name = "kule_engine"
+machine = "KULE"
+path = '{bsst_dir}\SimIGExecutables\simengineapp.exe'
+args = ["SaveIGNetworkData", "false", "InitMessagePort", "1206", "LocalListenPort", "1208"]
+working_dir = "{bsst_dir}"
+ready = { alive_for_s = 2 }
+
+[[profiles.generic.apps]]
+name = "egitmen_engine"
+machine = "EGITMEN"
+path = '{bsst_dir}\SimIGExecutables\simengineapp.exe'
+working_dir = "{bsst_dir}"
+ready = { alive_for_s = 10 }
+
+# -- simulation nodes ------------------------------------------------------------------------
+[[profiles.generic.apps]]
+name = "server"
+machine = "SERVER"
+path = '{bsst_dir}\SimulationNode.exe'
+args = ['--configFile=.\Data\configuration\BSSTGenericSimulatorServer\SimulationNodeCfg.xml']
+working_dir = "{bsst_dir}"
+depends_on = ["ig_engine_d0", "ig_engine_d1", "kule_engine", "egitmen_engine"]
+ready = { alive_for_s = 5 }
+
+[[profiles.generic.apps]]
+name = "ig_node"
+machine = "IG"
+path = '{bsst_dir}\SimulationNode.exe'
+args = ['--configFile=.\Data\configuration\BSSTGenericSimulatorSurucuIG1\SimulationNodeCfg.xml',
+        "--serverAddress={server_ip}"]
+working_dir = "{bsst_dir}"
+depends_on = ["server"]
+ready = { alive_for_s = 5 }
+
+[[profiles.generic.apps]]
+name = "kule_node"
+machine = "KULE"
+path = '{bsst_dir}\SimulationNode.exe'
+args = ['--configFile=.\Data\configuration\BSSTGenericSimulatorKuleIG\SimulationNodeCfg.xml',
+        "--serverAddress={server_ip}"]
+working_dir = "{bsst_dir}"
+depends_on = ["server"]
+ready = { alive_for_s = 5 }
+
+# -- instructor station ----------------------------------------------------------------------
+[[profiles.generic.apps]]
+name = "tky"
+machine = "EGITMEN"
+path = '{bsst_dir}\Tky.exe'
+args = ['.\Data\Configuration\BSSTGenericSimulatorEgitmen\trainer.xml',
+        "--serverAddress={server_ip}", "--externalNodeCount=4"]
+working_dir = "{bsst_dir}"
+depends_on = ["ig_node", "kule_node"]
+ready = { alive_for_s = 5 }
