@@ -18,6 +18,7 @@
 #  endif
 #  include <windows.h>
 #  include <pdh.h>
+#  include <pdhmsg.h>
 #  pragma comment(lib, "pdh.lib")
 #else
 #  include <dlfcn.h>

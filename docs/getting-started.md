@@ -6,7 +6,7 @@
 |---|---|
 | CMake | 3.25 or newer |
 | Compiler | C++20: MSVC 2022, Clang 15+, GCC 12+ |
-| Qt | 6.8 (Widgets) – only for the tray icon. Set `QTDIR` (or `CMAKE_PREFIX_PATH`) to the Qt kit. |
+| Qt | 5.15 or 6.x (Widgets) – only for the tray icon. Set `QTDIR` (or `CMAKE_PREFIX_PATH`) to the Qt kit. |
 | Internet | At the first configure: all other libraries (toml++, spdlog, CLI11, IXWebSocket, cpp-httplib, nlohmann/json, GoogleTest, Bootstrap) are downloaded by CMake `FetchContent`. Running the system needs no internet. |
 
 ## Build and test

@@ -34,7 +34,7 @@ All are fetched by `cmake/Dependencies.cmake` at configure time. Qt is the only 
 | cpp-httplib | web server, status page |
 | GoogleTest | tests |
 | Bootstrap 5.3 + icons | controller UI (embedded) |
-| Qt 6 Widgets | tray icon |
+| Qt 5.15 / Qt 6 Widgets | tray icon |
 
 ## Tests
 

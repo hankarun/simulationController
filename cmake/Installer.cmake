@@ -32,13 +32,35 @@ include(InstallRequiredSystemLibraries)
 
 # Qt DLLs and plugins (windeployqt) for the two programs with a tray icon. Runs after the
 # executable is installed (CMP0082: install rules run in declaration order).
-find_package(Qt6 6.8 REQUIRED COMPONENTS Widgets)
-qt_generate_deploy_app_script(TARGET simclient OUTPUT_SCRIPT simclient_deploy
-                              NO_TRANSLATIONS NO_COMPILER_RUNTIME)
-install(SCRIPT "${simclient_deploy}" COMPONENT agent)
-qt_generate_deploy_app_script(TARGET simorchestrator OUTPUT_SCRIPT simorchestrator_deploy
-                              NO_TRANSLATIONS NO_COMPILER_RUNTIME)
-install(SCRIPT "${simorchestrator_deploy}" COMPONENT orchestrator)
+if(SIMCONTROL_QT_MAJOR EQUAL 6)
+    find_package(Qt6 REQUIRED COMPONENTS Widgets)
+    qt_generate_deploy_app_script(TARGET simclient OUTPUT_SCRIPT simclient_deploy
+                                  NO_TRANSLATIONS NO_COMPILER_RUNTIME)
+    install(SCRIPT "${simclient_deploy}" COMPONENT agent)
+    qt_generate_deploy_app_script(TARGET simorchestrator OUTPUT_SCRIPT simorchestrator_deploy
+                                  NO_TRANSLATIONS NO_COMPILER_RUNTIME)
+    install(SCRIPT "${simorchestrator_deploy}" COMPONENT orchestrator)
+else()
+    # Qt 5 has no deploy-script API: run windeployqt on the installed executable.
+    find_package(Qt5 REQUIRED COMPONENTS Widgets)
+    get_target_property(_qmake Qt5::qmake IMPORTED_LOCATION)
+    get_filename_component(_qt_bin "${_qmake}" DIRECTORY)
+    find_program(SIMCONTROL_WINDEPLOYQT windeployqt HINTS "${_qt_bin}" NO_DEFAULT_PATH REQUIRED)
+    foreach(pair "simclient;agent" "simorchestrator;orchestrator")
+        list(GET pair 0 exe)
+        list(GET pair 1 component)
+        install(CODE "
+            execute_process(
+                COMMAND \"${SIMCONTROL_WINDEPLOYQT}\" --no-translations --no-compiler-runtime
+                        --no-system-d3d-compiler --no-opengl-sw
+                        \"\${CMAKE_INSTALL_PREFIX}/bin/${exe}.exe\"
+                RESULT_VARIABLE rc)
+            if(rc)
+                message(FATAL_ERROR \"windeployqt failed for ${exe}.exe\")
+            endif()"
+            COMPONENT ${component})
+    endforeach()
+endif()
 
 find_program(SIMCONTROL_MAKENSIS makensis
              PATHS "C:/Program Files (x86)/NSIS" "C:/Program Files/NSIS"

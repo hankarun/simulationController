@@ -13,6 +13,7 @@ if(NOT MAKENSIS OR MAKENSIS MATCHES "NOTFOUND$")
 endif()
 
 set(stage "${BUILD_DIR}/installer-stage")
+file(TO_NATIVE_PATH "${stage}" stage_native)   # NSIS wildcards need backslashes
 file(REMOVE_RECURSE "${stage}")
 
 foreach(component runtime agent orchestrator tools docs)
@@ -27,7 +28,7 @@ foreach(component runtime agent orchestrator tools docs)
 endforeach()
 
 execute_process(
-    COMMAND "${MAKENSIS}" -V3 "-DVERSION=${VERSION}" "-DSTAGE=${stage}" "-DOUTFILE=${OUT}" "${NSI}"
+    COMMAND "${MAKENSIS}" -V3 "-DVERSION=${VERSION}" "-DSTAGE=${stage_native}" "-DOUTFILE=${OUT}" "${NSI}"
     RESULT_VARIABLE rc)
 if(rc)
     message(FATAL_ERROR "makensis failed")

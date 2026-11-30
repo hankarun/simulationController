@@ -40,7 +40,7 @@ SetCompressor /SOLID lzma
 !define FW_AGENT    "SimControl Agent"
 !define FW_ORCH     "SimControl Orchestrator"
 
-!if /FileExists "${STAGE}/docs/docs/simcontrol-docs.pdf"
+!if /FileExists "${STAGE}\docs\docs\simcontrol-docs.pdf"
   !define HAVE_DOCS
 !endif
 
@@ -125,7 +125,7 @@ Section "-Common" SecCommon
 
   ; MSVC runtime (app-local)
   SetOutPath "$INSTDIR"
-  File /nonfatal /r "${STAGE}/runtime/*.*"
+  File /nonfatal /r "${STAGE}\runtime\*.*"
 
   ; Writable folders for the programs; they run as the logged-in user.
   CreateDirectory "$DataDir\configs"
@@ -146,10 +146,10 @@ SectionEnd
 SectionGroup /e "Agent (simclient)" GrpAgent
   Section "Agent" SecAgent
     SetOutPath "$INSTDIR"
-    File /r /x configs "${STAGE}/agent/*.*"
+    File /r /x configs "${STAGE}\agent\*.*"
     SetOutPath "$DataDir\configs"
     SetOverwrite off
-    File "${STAGE}/agent/configs/agent.toml"
+    File "${STAGE}\agent\configs\agent.toml"
     SetOverwrite on
 
     SetOutPath "$DataDir"   ; working directory of the shortcut: logs\ goes here
@@ -172,10 +172,10 @@ SectionGroupEnd
 SectionGroup /e "Orchestrator (simorchestrator)" GrpOrch
   Section /o "Orchestrator + controller web app" SecOrch
     SetOutPath "$INSTDIR"
-    File /r /x configs "${STAGE}/orchestrator/*.*"
+    File /r /x configs "${STAGE}\orchestrator\*.*"
     SetOutPath "$DataDir\configs"
     SetOverwrite off
-    File /r "${STAGE}/orchestrator/configs/*.*"
+    File /r "${STAGE}\orchestrator\configs\*.*"
     SetOverwrite on
 
     SetOutPath "$DataDir"   ; working directory: config_root = "configs", data_dir = "data"
@@ -198,14 +198,14 @@ SectionGroupEnd
 
 Section /o "Release tool (simrelease)" SecTools
   SetOutPath "$INSTDIR"
-  File /r "${STAGE}/tools/*.*"
+  File /r "${STAGE}\tools\*.*"
   WriteRegDWORD HKLM "${REG_KEY}" "Tools" 1
 SectionEnd
 
 !ifdef HAVE_DOCS
 Section "Documentation (PDF)" SecDocs
   SetOutPath "$INSTDIR\docs"
-  File "${STAGE}/docs/docs/simcontrol-docs.pdf"
+  File "${STAGE}\docs\docs\simcontrol-docs.pdf"
   CreateShortCut "$SMPROGRAMS\${PRODUCT}\${PRODUCT} Documentation.lnk" "$INSTDIR\docs\simcontrol-docs.pdf"
   WriteRegDWORD HKLM "${REG_KEY}" "Docs" 1
 SectionEnd

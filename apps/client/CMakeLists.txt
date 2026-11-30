@@ -9,7 +9,7 @@ add_library(simclient_core STATIC
     core/status_page.h
     core/power.cpp
     core/power.h
-    core/process.h
+    core/child_process.h
     core/process_manager.cpp
     core/process_manager.h
     core/sysinfo.cpp

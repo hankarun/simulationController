@@ -41,5 +41,5 @@ build/debug/apps/client/simclient --config configs/dev/agent-b.toml &
 # controller: http://localhost:18080/
 ```
 
-Requirements: CMake 3.25+, a C++20 compiler, Qt 6.8 (tray icon only). Everything else is
+Requirements: CMake 3.25+, a C++20 compiler, Qt 5.15 or Qt 6 (tray icon only). Everything else is
 fetched by CMake. Details in [Getting started](docs/getting-started.md).

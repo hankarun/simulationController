@@ -80,14 +80,21 @@ programs and removes the files, shortcuts and firewall rules. It asks whether to
 
 ## Building the installer
 
-On Windows, with Visual Studio 2022, Qt 6.8 (`QTDIR`) and [NSIS 3](https://nsis.sourceforge.io)
-installed:
+On Windows, with Visual Studio 2022, Qt 5.15 or Qt 6 (msvc, 64-bit) and
+[NSIS 3](https://nsis.sourceforge.io) installed, run:
 
 ```bat
-cmake --preset windows-msvc
-scripts\docs-pdf.sh            (optional, from Git Bash: puts the PDF manual in the setup)
+scripts\build-installer.bat C:\Qt\5.15.2\msvc2019_64
+```
+
+The argument is the Qt kit; without it `QTDIR` is used. The script does the same as:
+
+```bat
+cmake --preset windows-msvc -DCMAKE_PREFIX_PATH=%QTDIR%
 cmake --build --preset windows-installer
 ```
+
+To put the PDF manual in the setup, run `scripts/docs-pdf.sh` (Git Bash) first.
 
 Result: `build\windows-msvc\SimControl-<version>-setup.exe`. The version comes from `project()` in
 the top-level `CMakeLists.txt`.
@@ -95,7 +102,7 @@ the top-level `CMakeLists.txt`.
 How it works:
 
 1. Every program and config file belongs to a CMake **install component** (`cmake/Installer.cmake`):
-   `agent`, `orchestrator`, `tools`, `docs`, plus `runtime` for the MSVC DLLs. `windeployqt` runs
+   `agent`, `orchestrator`, `tools`, `docs`, plus `runtime` for the MSVC DLLs. `windeployqt` (Qt 6: the deploy script) runs
    as part of the `agent` and `orchestrator` components.
 2. The `installer` target (`cmake/BuildInstaller.cmake`) installs each component into its own folder
    under `build\windows-msvc\installer-stage\`.
